@@ -64,12 +64,13 @@
     backdrop-filter: blur(6px);
     border-radius: 28px;
     padding: 48px 40px;
-    max-width: 480px;
-    width: 90%;
+    max-width: 560px;
+    width: 92%;
     text-align: center;
     box-shadow: 0 20px 50px rgba(255, 92, 148, 0.35);
     border: 2px solid var(--pink-3);
     animation: pop 0.6s ease;
+    overflow: hidden;
   }
 
   @keyframes pop {
@@ -108,7 +109,7 @@
     justify-content: center;
     align-items: center;
     gap: 18px;
-    height: 70px;
+    height: 220px;
   }
 
   button {
@@ -137,8 +138,8 @@
     color: var(--pink-4);
     border: 2px solid var(--pink-3);
     position: absolute;
-    left: 50%;
-    transform: translateX(110px);
+    top: 0;
+    left: 0;
   }
 
   .hint {
@@ -270,18 +271,46 @@
     "I'm too quick for you 💨"
   ];
 
-  function moveNoButton() {
+  const EXCLUDE_MARGIN = 18; // breathing room kept between No and Yes
+
+  function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+    return !(ax + aw < bx || ax > bx + bw || ay + ah < by || ay > by + bh);
+  }
+
+  // pick a random spot for No anywhere in the (large) dodge zone, retrying
+  // until it doesn't overlap the Yes button's zone (+ margin)
+  function pickNonOverlappingSpot() {
     const rowRect = btnRow.getBoundingClientRect();
     const btnRect = noBtn.getBoundingClientRect();
+    const yesRect = yesBtn.getBoundingClientRect();
 
-    const maxX = rowRect.width - btnRect.width - 10;
-    let newX = Math.random() * Math.max(maxX, 40);
-    let newY = (Math.random() - 0.5) * 20;
+    const maxX = Math.max(rowRect.width - btnRect.width, 0);
+    const maxY = Math.max(rowRect.height - btnRect.height, 0);
 
-    noBtn.style.left = newX + 'px';
-    noBtn.style.top = newY + 'px';
-    noBtn.style.transform = 'translateX(0)';
+    const yesX = (yesRect.left - rowRect.left) - EXCLUDE_MARGIN;
+    const yesY = (yesRect.top - rowRect.top) - EXCLUDE_MARGIN;
+    const yesW = yesRect.width + EXCLUDE_MARGIN * 2;
+    const yesH = yesRect.height + EXCLUDE_MARGIN * 2;
 
+    let x, y;
+    for (let tries = 0; tries < 40; tries++) {
+      x = Math.random() * maxX;
+      y = Math.random() * maxY;
+      if (!rectsOverlap(x, y, btnRect.width, btnRect.height, yesX, yesY, yesW, yesH)) {
+        return { x, y };
+      }
+    }
+    // fallback: corner farthest from Yes button's center
+    const yesCenterX = yesX + yesW / 2;
+    x = yesCenterX < rowRect.width / 2 ? maxX : 0;
+    y = maxY;
+    return { x, y };
+  }
+
+  function moveNoButton() {
+    const { x, y } = pickNonOverlappingSpot();
+    noBtn.style.left = x + 'px';
+    noBtn.style.top = y + 'px';
     hint.textContent = noMessages[Math.floor(Math.random() * noMessages.length)];
   }
 
@@ -300,20 +329,27 @@
     moveNoButton();
   }, { passive: false });
 
-  // rest position: push No further away from Yes, but clamp so it
-  // never overflows the card on narrow screens
-  const REST_GAP = 130; // desired px offset from center
+  // rest position: sit to the right of Yes, aligned to it, but clamped
+  // inside the dodge zone and never overlapping it
   function positionNoButtonRest() {
     const rowRect = btnRow.getBoundingClientRect();
     const btnRect = noBtn.getBoundingClientRect();
-    const maxOffset = Math.max(rowRect.width / 2 - btnRect.width / 2 - 6, 40);
-    const offset = Math.min(REST_GAP, maxOffset);
+    const yesRect = yesBtn.getBoundingClientRect();
 
-    noBtn.style.left = '50%';
-    noBtn.style.top = '0';
-    noBtn.style.transform = `translateX(${offset}px)`;
+    const maxX = Math.max(rowRect.width - btnRect.width, 0);
+    const maxY = Math.max(rowRect.height - btnRect.height, 0);
+
+    let restX = (yesRect.right - rowRect.left) + EXCLUDE_MARGIN;
+    let restY = (yesRect.top - rowRect.top);
+
+    restX = Math.min(Math.max(restX, 0), maxX);
+    restY = Math.min(Math.max(restY, 0), maxY);
+
+    noBtn.style.left = restX + 'px';
+    noBtn.style.top = restY + 'px';
   }
 
+  positionNoButtonRest();
   window.addEventListener('load', positionNoButtonRest);
   window.addEventListener('resize', positionNoButtonRest);
 
