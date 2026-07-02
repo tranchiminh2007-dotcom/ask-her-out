@@ -109,7 +109,7 @@
     justify-content: center;
     align-items: center;
     gap: 18px;
-    height: 220px;
+    height: 180px;
   }
 
   button {
@@ -329,8 +329,9 @@
     moveNoButton();
   }, { passive: false });
 
-  // rest position: sit to the right of Yes, aligned to it, but clamped
-  // inside the dodge zone and never overlapping it
+  // rest position: try a corner of the dodge zone (visually tidy), and
+  // only fall back to random placement if every corner happens to
+  // overlap Yes (shouldn't happen since Yes sits near the center)
   function positionNoButtonRest() {
     const rowRect = btnRow.getBoundingClientRect();
     const btnRect = noBtn.getBoundingClientRect();
@@ -339,14 +340,23 @@
     const maxX = Math.max(rowRect.width - btnRect.width, 0);
     const maxY = Math.max(rowRect.height - btnRect.height, 0);
 
-    let restX = (yesRect.right - rowRect.left) + EXCLUDE_MARGIN;
-    let restY = (yesRect.top - rowRect.top);
+    const yesX = (yesRect.left - rowRect.left) - EXCLUDE_MARGIN;
+    const yesY = (yesRect.top - rowRect.top) - EXCLUDE_MARGIN;
+    const yesW = yesRect.width + EXCLUDE_MARGIN * 2;
+    const yesH = yesRect.height + EXCLUDE_MARGIN * 2;
 
-    restX = Math.min(Math.max(restX, 0), maxX);
-    restY = Math.min(Math.max(restY, 0), maxY);
+    const corners = [
+      { x: maxX, y: 0 },
+      { x: maxX, y: maxY },
+      { x: 0, y: 0 },
+      { x: 0, y: maxY }
+    ];
 
-    noBtn.style.left = restX + 'px';
-    noBtn.style.top = restY + 'px';
+    let spot = corners.find(c => !rectsOverlap(c.x, c.y, btnRect.width, btnRect.height, yesX, yesY, yesW, yesH));
+    if (!spot) spot = pickNonOverlappingSpot();
+
+    noBtn.style.left = spot.x + 'px';
+    noBtn.style.top = spot.y + 'px';
   }
 
   positionNoButtonRest();
