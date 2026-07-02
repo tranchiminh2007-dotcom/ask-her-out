@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Watch a movie with me? 🎬</title>
+<style>
+  :root {
+    --pink-1: #ffe3ec;
+    --pink-2: #ffc2d9;
+    --pink-3: #ff8fb3;
+    --pink-4: #ff5c94;
+    --text: #6b2740;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Segoe UI', 'Comic Sans MS', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--pink-1), var(--pink-2) 50%, var(--pink-3));
+    color: var(--text);
+  }
+
+  /* floating hearts background */
+  .heart {
+    position: absolute;
+    top: 100%;
+    font-size: 22px;
+    opacity: 0.75;
+    pointer-events: none;
+    animation: floatUp linear infinite;
+    user-select: none;
+  }
+
+  @keyframes floatUp {
+    0% {
+      transform: translateY(0) translateX(0) rotate(0deg);
+      opacity: 0;
+    }
+    10% { opacity: 0.85; }
+    90% { opacity: 0.85; }
+    100% {
+      transform: translateY(-110vh) translateX(var(--drift, 20px)) rotate(360deg);
+      opacity: 0;
+    }
+  }
+
+  .card {
+    position: relative;
+    z-index: 2;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(6px);
+    border-radius: 28px;
+    padding: 48px 40px;
+    max-width: 480px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(255, 92, 148, 0.35);
+    border: 2px solid var(--pink-3);
+    animation: pop 0.6s ease;
+  }
+
+  @keyframes pop {
+    0% { transform: scale(0.7); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .emoji-top {
+    font-size: 48px;
+    margin-bottom: 6px;
+    animation: wiggle 2s ease-in-out infinite;
+  }
+
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(-6deg); }
+    50% { transform: rotate(6deg); }
+  }
+
+  h1 {
+    font-size: 24px;
+    line-height: 1.4;
+    margin: 8px 0 6px;
+    color: var(--pink-4);
+  }
+
+  p.sub {
+    font-size: 15px;
+    color: var(--text);
+    opacity: 0.8;
+    margin: 0 0 30px;
+  }
+
+  .btn-row {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 18px;
+    height: 70px;
+  }
+
+  button {
+    border: none;
+    border-radius: 999px;
+    font-size: 17px;
+    font-weight: 600;
+    padding: 14px 30px;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+    font-family: inherit;
+  }
+
+  #yesBtn {
+    background: linear-gradient(135deg, var(--pink-4), #ff2e78);
+    color: white;
+    box-shadow: 0 8px 20px rgba(255, 46, 120, 0.45);
+  }
+
+  #yesBtn:hover {
+    transform: scale(1.05);
+  }
+
+  #noBtn {
+    background: #fff;
+    color: var(--pink-4);
+    border: 2px solid var(--pink-3);
+    position: absolute;
+    left: 50%;
+    transform: translateX(110px);
+  }
+
+  .hint {
+    margin-top: 22px;
+    font-size: 13px;
+    color: var(--pink-4);
+    opacity: 0.75;
+    min-height: 18px;
+  }
+
+  /* celebration screen */
+  .celebrate {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: linear-gradient(135deg, #ffd1e3, #ff8fb3);
+  }
+
+  .celebrate.show {
+    display: flex;
+    animation: pop 0.5s ease;
+  }
+
+  .celebrate-inner {
+    background: rgba(255,255,255,0.9);
+    padding: 50px 36px;
+    border-radius: 28px;
+    max-width: 420px;
+    width: 90%;
+    box-shadow: 0 20px 50px rgba(255, 92, 148, 0.4);
+  }
+
+  .celebrate-inner .big {
+    font-size: 56px;
+    margin-bottom: 10px;
+  }
+
+  .celebrate-inner h2 {
+    color: var(--pink-4);
+    font-size: 24px;
+    margin: 6px 0 10px;
+  }
+
+  .celebrate-inner p {
+    font-size: 15px;
+    color: var(--text);
+    opacity: 0.85;
+  }
+
+  .confetti {
+    position: absolute;
+    top: -10%;
+    font-size: 20px;
+    pointer-events: none;
+    animation: fall linear forwards;
+  }
+
+  @keyframes fall {
+    to {
+      transform: translateY(110vh) rotate(720deg);
+      opacity: 0.9;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <div id="heartsLayer"></div>
+
+  <div class="card" id="mainCard">
+    <div class="emoji-top">🎬🍿</div>
+    <h1>This weekend,<br />wanna watch a movie with me?</h1>
+    <p class="sub">just say yes, I'll handle all the details 💕</p>
+
+    <div class="btn-row">
+      <button id="yesBtn" onclick="sayYes()">Yes 💖</button>
+      <button id="noBtn">No thanks</button>
+    </div>
+
+    <div class="hint" id="hint"></div>
+  </div>
+
+  <div class="celebrate" id="celebrate">
+    <div class="celebrate-inner">
+      <div class="big">🥳🎉</div>
+      <h2>Yesss, movie night it is!</h2>
+      <p>I'll text you the movie and showtime details. Keep an eye out for my message 💌</p>
+    </div>
+  </div>
+
+<script>
+  // ---------- floating hearts background ----------
+  const heartsLayer = document.getElementById('heartsLayer');
+  const heartEmojis = ['💗', '💕', '💖', '💓', '💞'];
+
+  function spawnHeart() {
+    const h = document.createElement('div');
+    h.className = 'heart';
+    h.textContent = heartEmojis[Math.floor(Math.random() * heartEmojis.length)];
+    const startX = Math.random() * 100;
+    const duration = 6 + Math.random() * 6;
+    const drift = (Math.random() * 120 - 60) + 'px';
+    h.style.left = startX + 'vw';
+    h.style.setProperty('--drift', drift);
+    h.style.animationDuration = duration + 's';
+    h.style.fontSize = (16 + Math.random() * 18) + 'px';
+    heartsLayer.appendChild(h);
+    setTimeout(() => h.remove(), duration * 1000 + 500);
+  }
+
+  setInterval(spawnHeart, 450);
+  for (let i = 0; i < 8; i++) setTimeout(spawnHeart, i * 200);
+
+  // ---------- "No" button: pure dodge, no resizing on either button ----------
+  const noBtn = document.getElementById('noBtn');
+  const btnRow = document.querySelector('.btn-row');
+  const hint = document.getElementById('hint');
+
+  const noMessages = [
+    "oops, missed me 😆",
+    "nope, try again 🏃",
+    "so close!",
+    "not gonna happen 😏",
+    "just click Yes already 👉",
+    "I'm too quick for you 💨"
+  ];
+
+  function moveNoButton() {
+    const rowRect = btnRow.getBoundingClientRect();
+    const btnRect = noBtn.getBoundingClientRect();
+
+    const maxX = rowRect.width - btnRect.width - 10;
+    let newX = Math.random() * Math.max(maxX, 40);
+    let newY = (Math.random() - 0.5) * 20;
+
+    noBtn.style.left = newX + 'px';
+    noBtn.style.top = newY + 'px';
+    noBtn.style.transform = 'translateX(0)';
+
+    hint.textContent = noMessages[Math.floor(Math.random() * noMessages.length)];
+  }
+
+  // desktop: dodge as soon as the cursor gets close
+  noBtn.addEventListener('mouseenter', moveNoButton);
+
+  // touch / any click attempt: dodge instead of registering the click
+  noBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    moveNoButton();
+  });
+
+  // also dodge on touchstart so mobile taps can never land on it
+  noBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    moveNoButton();
+  }, { passive: false });
+
+  // rest position: push No further away from Yes, but clamp so it
+  // never overflows the card on narrow screens
+  const REST_GAP = 130; // desired px offset from center
+  function positionNoButtonRest() {
+    const rowRect = btnRow.getBoundingClientRect();
+    const btnRect = noBtn.getBoundingClientRect();
+    const maxOffset = Math.max(rowRect.width / 2 - btnRect.width / 2 - 6, 40);
+    const offset = Math.min(REST_GAP, maxOffset);
+
+    noBtn.style.left = '50%';
+    noBtn.style.top = '0';
+    noBtn.style.transform = `translateX(${offset}px)`;
+  }
+
+  window.addEventListener('load', positionNoButtonRest);
+  window.addEventListener('resize', positionNoButtonRest);
+
+  // ---------- Yes flow ----------
+  function sayYes() {
+    launchConfetti();
+    document.getElementById('celebrate').classList.add('show');
+  }
+
+  function launchConfetti() {
+    const emojis = ['🎉', '🎊', '💗', '🍿', '🎬', '✨'];
+    for (let i = 0; i < 40; i++) {
+      setTimeout(() => {
+        const c = document.createElement('div');
+        c.className = 'confetti';
+        c.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        c.style.left = Math.random() * 100 + 'vw';
+        c.style.animationDuration = (2.5 + Math.random() * 2) + 's';
+        c.style.fontSize = (16 + Math.random() * 14) + 'px';
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 5000);
+      }, i * 40);
+    }
+  }
+</script>
+</body>
+</html>
